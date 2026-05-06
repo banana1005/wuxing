@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五行寻香 - 第一炉香</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 全局暗黑极简风格 */
+        body {
+            background-color: #0a0d14; 
+            color: #e5e5e5;
+            font-family: 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+            overflow-x: hidden;
+            overflow-y: auto;
+            min-height: 100vh;
+        }
+
+        /* ---------------- 背景花朵和极简多边形装饰动画系统 ---------------- */
+        #floating-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -2;
+            overflow: hidden;
+        }
+
+        .floating-element {
+            position: absolute;
+            opacity: 0;
+            animation: floatAnim var(--duration) cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+            animation-delay: var(--delay);
+            /* 这里增加了发光朦胧感，不改变原本花的形状 */
+            filter: drop-shadow(0 0 10px currentColor) drop-shadow(0 0 20px currentColor);
+        }
+
+        @keyframes floatAnim {
+            0% { 
+                transform: translate(0, 0) rotate(0deg) scale(0.8); 
+                opacity: 0.05; 
+            }
+            50% { 
+                opacity: 0.3; 
+            }
+            100% { 
+                /* 这里保留了花的缩放效果，不改变原本花的形状 */
+                transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(var(--scale-end)); 
+                opacity: 0.05; 
+            }
+        }
+        /* -------------------------------------------------- */
+
+        /* 五行专属颜色体系 */
+        .glow-木 { text-shadow: 0 0 15px rgba(52, 168, 83, 0.8); color: #34a853; --geo-color: #34a853; } 
+        .glow-火 { text-shadow: 0 0 15px rgba(234, 67, 53, 0.8); color: #ea4335; --geo-color: #ea4335; } 
+        .glow-土 { text-shadow: 0 0 15px rgba(251, 188, 5, 0.8); color: #fbbc05; --geo-color: #fbbc05; } 
+        .glow-金 { text-shadow: 0 0 15px rgba(241, 243, 244, 0.8); color: #f1f3f4; --geo-color: #f1f3f4; } 
+        .glow-水 { text-shadow: 0 0 15px rgba(56, 189, 248, 0.8); color: #38bdf8; --geo-color: #38bdf8; } 
+
+        .mystic-avatar {
+            width: 160px;
+            height: 160px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 毛玻璃卡片与按钮 */
+        .mystic-card {
+            background: rgba(20, 20, 25, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+        .mystic-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+        .mystic-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .fade-in { animation: fadeIn 1.2s forwards; opacity: 0; }
+        @keyframes fadeIn { to { opacity: 1; } }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <div id="floating-bg"></div>
+    
+    <div id="app" class="max-w-md w-full relative z-10 py-6">
+
+        <div id="start-section" class="fade-in text-center py-20">
+            <h1 class="text-4xl font-light mb-8 tracking-[0.3em] text-white" style="text-shadow: 0 0 20px rgba(255,255,255,0.4);">寻 香</h1>
+            <div class="w-12 h-[1px] bg-gray-600 mx-auto mb-8"></div>
+            <p class="text-sm text-gray-400 mb-8 leading-loose px-4 tracking-wide font-light">
+                请您寻出一个霉绿斑驳的旧铜炉，<br>
+                点上一炉沉香屑。<br>
+                趁着青烟缭绕，香气还未散尽，<br>
+                由着性子，答完这十个问。<br><br>
+                看看你的骨血里，<br>
+                究竟缠绕着哪一味宿命的香……
+            </p>
+            <p class="text-xs text-gray-600 mb-8 tracking-widest">（ 本卷共 10 问 ）</p>
+            <button onclick="startQuiz()" class="mystic-btn px-10 py-4 rounded-full text-xs tracking-widest text-gray-200 uppercase">
+                点燃沉香
+            </button>
+        </div>
+
+        <div id="quiz-section" class="hidden fade-in px-2 relative min-h-[65vh] flex flex-col justify-center">
+            <div id="quiz-container" class="mystic-card p-6 md:p-8 rounded-2xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gray-600 to-transparent opacity-20"></div>
+                <h2 id="question-text" class="text-lg font-light mb-8 text-gray-200 leading-relaxed tracking-wide min-h-[3rem]"></h2>
+                <div id="options-list" class="space-y-4">
+                    </div>
+            </div>
+            <div class="w-full bg-gray-900 h-[2px] rounded-full mt-10 overflow-hidden">
+                <div id="progress" class="bg-gray-400 h-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div id="result-section" class="hidden fade-in text-center relative overflow-visible mt-6">
+            <p class="text-gray-400 text-xs tracking-widest mb-10 uppercase">Your Inner Essence</p>
+            
+            <div id="poster-area" class="relative overflow-visible pb-20 z-10">
+                <div class="mb-2">
+                    <div id="result-avatar" class="mystic-avatar relative z-10"></div>
+                </div>
+                <div class="mb-8">
+                    <span id="eng-name" class="text-xl font-thin tracking-[0.3em] text-gray-500 block uppercase"></span>
+                </div>
+                
+                <div class="px-6 mb-8 text-gray-100 text-[15px] font-medium leading-relaxed tracking-widest">
+                    <p id="poster-compliment"></p>
+                </div>
+
+                <div class="text-center px-6 mb-12 text-gray-400 text-sm leading-loose tracking-wider">
+                    <p id="poster-desc" class="border-t border-gray-800 pt-6"></p>
+                </div>
+
+                <div class="mystic-card p-6 rounded-xl text-left mb-8">
+                    <h3 class="text-gray-200 font-light mb-4 border-b border-gray-700 pb-2 text-xs tracking-widest">专属气味灵感</h3>
+                    <p id="scent-suggestion" class="text-gray-400 text-sm leading-relaxed"></p>
+                </div>
+
+                <button onclick="location.reload()" class="text-xs text-gray-500 tracking-widest hover:text-white transition-colors mt-4">
+                    [ 待香燃尽，重新感应 ]
+                </button>
+            </div>
+
+            <div id="floating-decorations" class="grow-poster-container z-0"></div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ---------------- 背景花朵生成逻辑 ---------------- */
+        function initFloatingBackground() {
+            const container = document.getElementById('floating-bg');
+            const colors = ['#34a853', '#ea4335', '#fbbc05', '#f1f3f4', '#38bdf8']; 
+            const flowerCount = 30; 
+            
+            /* 这里保留了原本花的形状 SVG */
+            const svgFlower = `
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
+                    <g fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="0.5">
+                        <circle cx="50" cy="30" r="20"/><circle cx="50" cy="70" r="20"/><circle cx="30" cy="50" r="20"/><circle cx="70" cy="50" r="20"/>
+                        <circle cx="36" cy="36" r="20"/><circle cx="64" cy="64" r="20"/><circle cx="64" cy="36" r="20"/><circle cx="36" cy="64" r="20"/>
+                        <path d="M50 38 L50 62 M38 50 L62 50 M41 41 L59 59 M59 41 L41 59" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="50" cy="50" r="3" fill="currentColor" fill-opacity="0.8"/>
+                    </g>
+                </svg>`;
+
+            for (let i = 0; i < flowerCount; i++) {
+                const flower = document.createElement('div');
+                flower.className = 'floating-element';
+                flower.innerHTML = svgFlower;
+
+                const size = 20 + Math.random() * 140; 
+                flower.style.width = `${size}px`;
+                flower.style.height = `${size}px`;
+                flower.style.left = `${Math.random() * 100}%`;
+                flower.style.top = `${Math.random() * 100}%`;
+                flower.style.color = colors[Math.floor(Math.random() * colors.length)];
+
+                const duration = 10 + Math.random() * 15; 
+                const delay = -(Math.random() * 20); 
+                const tx = (Math.random() - 0.5) * 500; 
+                const ty = (Math.random() - 0.5) * 500; 
+                const rot = (Math.random() - 0.5) * 360; 
+                const scaleEnd = 0.6 + Math.random() * 0.8; 
+
+                flower.style.setProperty('--duration', `${duration}s`);
+                flower.style.setProperty('--delay', `${delay}s`);
+                flower.style.setProperty('--tx', `${tx}px`);
+                flower.style.setProperty('--ty', `${ty}px`);
+                flower.style.setProperty('--rot', `${rot}deg`);
+                flower.style.setProperty('--scale-end', scaleEnd);
+
+                container.appendChild(flower);
+            }
+        }
+        
+        window.onload = initFloatingBackground;
+
+        const questions = [
+            { 
+                q: "假如你是一颗水果，你觉得自己更像是？", 
+                options: [ 
+                    { text: "榴莲 —— 带刺但上头，行动力强", el: "木" }, 
+                    { text: "荔枝 —— 外表红润，甜蜜热烈", el: "火" }, 
+                    { text: "土豆 —— 低调百搭，踏实包容", el: "土" }, 
+                    { text: "椰子 —— 外表冷硬，内心清甜", el: "金" }, 
+                    { text: "西瓜 —— 大大咧咧，能躺着绝不坐着", el: "水" } 
+                ] 
+            },
+            { 
+                q: "如果周末完全自由，你更可能做以下哪件事？", 
+                options: [ 
+                    { text: "爬山、徒步、打球，必须“动起来”", el: "木" }, 
+                    { text: "约朋友聊天、参加聚会，喜欢热闹氛围", el: "火" }, 
+                    { text: "烹饪美食、打理植物，享受生活细节", el: "土" }, 
+                    { text: "泡书店、画画、听音乐，沉浸个人世界", el: "金" }, 
+                    { text: "睡懒觉、泡澡、按摩，怎么放松怎么来", el: "水" } 
+                ] 
+            },
+            { 
+                q: "当压力很大时，你的第一反应通常是？", 
+                options: [ 
+                    { text: "发脾气、砸东西、摔门而出", el: "木" }, 
+                    { text: "找人倾诉、哭一场或大吃一顿", el: "火" }, 
+                    { text: "反复纠结、钻牛角尖，停不下来", el: "土" }, 
+                    { text: "默默不说话，找一个地方独处", el: "金" }, 
+                    { text: "躺平什么都不想干，死线战士", el: "水" } 
+                ] 
+            },
+            { 
+                q: "你对什么类型的气味最敏感或最容易不适？", 
+                options: [ 
+                    { text: "酸馊的剩饭味、生肉腥味", el: "木" }, 
+                    { text: "烟味、焦味、刺鼻的化学味", el: "火" }, 
+                    { text: "甜腻过头的糕点香、浓香水味", el: "土" }, 
+                    { text: "中药苦味、泥土腥味", el: "金" }, 
+                    { text: "潮湿的霉味、下水道味", el: "水" } 
+                ] 
+            },
+            { 
+                q: "你更喜欢什么样的天气或环境？", 
+                options: [ 
+                    { text: "晴朗明亮、有阳光但不闷热", el: "木" }, 
+                    { text: "开阔热闹、灯火通明的场所", el: "火" }, 
+                    { text: "温暖湿润、有花有草的地方", el: "土" }, 
+                    { text: "凉爽安静、有点微风就好", el: "金" }, 
+                    { text: "温暖干燥、安静私密不被打扰", el: "水" } 
+                ] 
+            },
+            { 
+                q: "在团队里，你通常扮演什么角色？", 
+                options: [ 
+                    { text: "推任务进度的人，会催大家行动", el: "木" }, 
+                    { text: "活跃气氛、凝聚感情的开心果", el: "火" }, 
+                    { text: "照顾大家饮食和细节的后勤者", el: "土" }, 
+                    { text: "安静观察、偶尔提出关键点子的人", el: "金" }, 
+                    { text: "负责任但不想操心的配合者", el: "水" } 
+                ] 
+            },
+            { 
+                q: "你的睡眠习惯更接近？", 
+                options: [ 
+                    { text: "喜欢熬夜，太早睡不着", el: "木" }, 
+                    { text: "入睡快，但容易惊醒或梦多", el: "火" }, 
+                    { text: "睡前容易想事情，需要很久才能睡着", el: "土" }, 
+                    { text: "睡眠浅，有一点声音就会醒", el: "金" }, 
+                    { text: "倒头就睡，但早上起不来床", el: "水" } 
+                ] 
+            },
+            { 
+                q: "你觉得自己最需要被提升的状态是？", 
+                options: [ 
+                    { text: "更有耐心，不那么急", el: "木" }, 
+                    { text: "更稳定冷静，少情绪化", el: "火" }, 
+                    { text: "更有决断力，少纠结", el: "土" }, 
+                    { text: "更敢于表达自己，不再憋着", el: "金" }, 
+                    { text: "更有行动力，不再懒散", el: "水" } 
+                ] 
+            },
+            { 
+                q: "如果不考虑现实限制，你最想长期居住的环境是？", 
+                options: [ 
+                    { text: "山中或高原，开阔有风", el: "木" }, 
+                    { text: "城市中心或社群热闹处", el: "火" }, 
+                    { text: "河边或田园，有土地种植", el: "土" }, 
+                    { text: "湖边或湿地，安静清幽", el: "金" }, 
+                    { text: "温泉区或温暖干燥的沙地", el: "水" } 
+                ] 
+            },
+            { 
+                q: "你身上的“bug”更像是哪一种？", 
+                options: [ 
+                    { text: "三分钟热度，爱立flag又爱倒", el: "木" }, 
+                    { text: "情绪过山车，哭完又觉得好笑", el: "火" }, 
+                    { text: "选择困难症，连奶茶都选不出", el: "土" }, 
+                    { text: "社恐晚期，看到熟人想绕路", el: "金" }, 
+                    { text: "拖延症王者，ddl是第一生产力", el: "水" } 
+                ] 
+            }
+        ];
+
+        // 统一生成几何风 MBTI 小人的模板函数，包含专属动效图层
+        function createPolyAvatar(c1, c2, c3, c4, symbolPath, shadowColor, element) {
+            let innerSvg = '';
+            
+            if (element === '木') {
+                // 几何生长的树木
+                innerSvg = `
+                <g style="transform-origin: 50px 90px;">
+                    <animateTransform attributeName="transform" type="scale" values="0.95 1; 1 1.05; 0.95 1" dur="3s" repeatCount="indefinite" />
+                    <polygon points="45,60 55,60 55,90 45,90" fill="#795548" />
+                    <polygon points="50,60 55,60 55,90 50,90" fill="#5D4037" />
+                    <polygon points="50,40 20,70 80,70" fill="${c3}" />
+                    <polygon points="50,40 80,70 50,70" fill="${c4}" />
+                    
+                    <polygon points="50,20 25,55 75,55" fill="${c1}" />
+                    <polygon points="50,20 75,55 50,55" fill="${c2}" />
+                    
+                    <polygon points="50,0 30,35 70,35" fill="${c3}" />
+                    <polygon points="50,0 70,35 50,35" fill="${c4}" />
+                </g>`;
+            } else if (element === '火') {
+                // 几何跳动的火焰
+                innerSvg = `
+                <g style="transform-origin: 50px 85px;">
+                    <animateTransform attributeName="transform" type="scale" values="1 1; 1.05 1.15; 0.95 0.9; 1 1" dur="0.8s" repeatCount="indefinite" />
+                    <polygon points="50,10 75,65 50,85 25,65" fill="${c1}" />
+                    <polygon points="50,10 75,65 50,85" fill="${c2}" />
+                    
+                    <polygon points="50,35 65,70 50,85 35,70" fill="${c3}" />
+                    <polygon points="50,35 65,70 50,85" fill="${c4}" />
+                    
+                    <polygon points="50,55 55,75 50,85 45,75" fill="#ffeb3b" opacity="0.8"/>
+                </g>`;
+            } else if (element === '土') {
+                // 几何山脉
+                innerSvg = `
+                <g>
+                    <polygon points="70,30 100,90 40,90" fill="${c3}" />
+                    <polygon points="70,30 100,90 70,90" fill="${c4}" />
+                    <polygon points="70,30 80,50 60,50" fill="#ffffff" opacity="0.8" />
+                    
+                    <polygon points="35,40 75,90 -5,90" fill="${c1}" />
+                    <polygon points="35,40 75,90 35,90" fill="${c2}" />
+                    <polygon points="35,40 45,52.5 25,52.5" fill="#ffffff" opacity="0.9" />
+                </g>`;
+            } else if (element === '水') {
+                // 几何下落的水滴与涟漪
+                innerSvg = `
+                <g>
+                    <g>
+                        <animateTransform attributeName="transform" type="translate" values="0 -40; 0 15; 0 15" keyTimes="0; 0.8; 1" dur="1.5s" repeatCount="indefinite" />
+                        <animate attributeName="opacity" values="0; 1; 0; 0" keyTimes="0; 0.2; 0.8; 1" dur="1.5s" repeatCount="indefinite" />
+                        <polygon points="50,10 70,50 50,70 30,50" fill="${c1}" />
+                        <polygon points="50,10 70,50 50,70" fill="${c2}" />
+                        <polygon points="50,30 60,50 50,60 40,50" fill="${c3}" />
+                        <polygon points="50,30 60,50 50,60" fill="${c4}" />
+                    </g>
+                    <ellipse cx="50" cy="85" rx="0" ry="0" fill="none" stroke="${c1}" stroke-width="2">
+                        <animate attributeName="rx" values="0; 0; 35" keyTimes="0; 0.8; 1" dur="1.5s" repeatCount="indefinite" />
+                        <animate attributeName="ry" values="0; 0; 12" keyTimes="0; 0.8; 1" dur="1.5s" repeatCount="indefinite" />
+                        <animate attributeName="opacity" values="0; 0; 1; 0" keyTimes="0; 0.79; 0.8; 1" dur="1.5s" repeatCount="indefinite" />
+                    </ellipse>
+                </g>`;
+            } else if (element === '金') {
+                // 几何悬浮结晶
+                innerSvg = `
+                <g>
+                    <animateTransform attributeName="transform" type="translate" values="0 -5; 0 5; 0 -5" dur="3s" repeatCount="indefinite" />
+                    <polygon points="50,15 80,50 50,85 20,50" fill="${c1}" />
+                    <polygon points="50,15 80,50 50,50" fill="${c2}" />
+                    <polygon points="50,85 80,50 50,50" fill="${c4}" />
+                    <polygon points="50,85 20,50 50,50" fill="${c3}" />
+                    
+                    <polygon points="50,30 65,50 50,70 35,50" fill="#ffffff" opacity="0.6"/>
+                    <polygon points="50,30 65,50 50,50" fill="#ffffff" opacity="0.8"/>
+                </g>`;
+            }
+
+            return `
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; filter:drop-shadow(0px 10px 15px ${shadowColor});">
+                ${innerSvg}
+                <g opacity="0.6">
+                    ${symbolPath}
+                </g>
+                ${getSpecificEffectLayer(element, shadowColor)}
+            </svg>`;
+        }
+
+        function getSpecificEffectLayer(element, color) {
+            if (element === '木') {
+                return `
+                <path d="M25,60 C20,70 30,80 25,90 M75,60 C80,70 70,80 75,90 M35,20 C30,10 40,0 35,-10 M65,20 C70,10 60,0 65,-10" stroke="${color}" stroke-width="1.5" fill="none" opacity="0.6">
+                    <animate attributeName="stroke-dasharray" from="0,50" to="50,0" dur="4s" repeatCount="indefinite" />
+                </path>`;
+            } else if (element === '金') {
+                return `
+                <g fill="${color}" opacity="0.8">
+                    <circle cx="15" cy="15" r="2"><animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0.2s"/></circle>
+                    <circle cx="85" cy="15" r="2"><animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0.5s"/></circle>
+                    <circle cx="15" cy="85" r="2"><animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0.8s"/></circle>
+                    <circle cx="85" cy="85" r="2"><animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="1.1s"/></circle>
+                </g>`;
+            } else if (element === '土') {
+                return `
+                <g fill="${color}" opacity="0.5">
+                    <circle cx="50" cy="85" r="1.5"><animate attributeName="cy" values="85;87;85" dur="3s" repeatCount="indefinite"/></circle>
+                    <circle cx="45" cy="88" r="1.2"><animate attributeName="cy" values="88;90;88" dur="3.5s" repeatCount="indefinite"/></circle>
+                    <circle cx="55" cy="88" r="1.2"><animate attributeName="cy" values="88;90;88" dur="2.5s" repeatCount="indefinite"/></circle>
+                </g>`;
+            }
+            return '';
+        }
+
+        const scentData = {
+            "木": { 
+                compliment: "你拥有春风般生生不息的灵魂，外表或许随和，内心却有着极其坚韧的生命力和不可被定义的自由。这世上没人能真正困住你。",
+                desc: "一缕晨曦林间的呼吸，唤醒内在生长之力。", 
+                eng: "WOOD Field Spirit", 
+                suggestion: "【生机木质调 / 绿叶调】\n内经言「肝木喜条达而恶抑郁」。你的内里蕴含着向上生长的力量。推荐带有雪松、苦橙叶、罗勒或柏树气息的香氛。微苦而清新的草木香，如同这一缕晨曦林间的呼吸，能理顺你的气机，化解焦躁，带来漫步森林般的舒展与自由。",
+                avatarSvg: createPolyAvatar('#66bb6a', '#43a047', '#81c784', '#2e7d32', '<polygon points="50,60 45,55 50,50 55,55" fill="#c8e6c9"/>', 'rgba(52, 168, 83, 0.4)', '木')
+            },
+            "火": { 
+                compliment: "你是人群中无法被忽视的耀眼暖阳，热烈真挚，灵魂自带一种明艳且极具穿透力的感染力。你的存在本身，就是一种光芒。",
+                desc: "将落日余晖的温暖，化为抚慰心灵的柔光。", 
+                eng: "FIRE Blaze Bearer", 
+                suggestion: "【温煦东方调 / 辛香花香调】\n内经言「心火炎上，其华在面」。推荐带有琥珀、玫瑰、乳香或粉红胡椒的香氛。带有微温感和深度的香气，如同落日余晖的温暖，能够安抚你活跃的心神，让你的能量不至于过度消耗，转为内敛的魅力。",
+                avatarSvg: createPolyAvatar('#ef5350', '#e53935', '#ff8a65', '#c62828', '<polygon points="50,50 45,60 55,60" fill="#ffcc80"/>', 'rgba(234, 67, 53, 0.4)', '火')
+            },
+            "土": { 
+                compliment: "你有着大地般深厚温润的底色，包容且坚定。让人只要靠近，就能感受到一种踏实、不急不躁的治愈力。你是最温柔的避风港。",
+                desc: "大地深处的拥抱，赐你沉静与归属。", 
+                eng: "EARTH Hearth Keeper", 
+                suggestion: "【醇厚美食调 / 泥土木质调】\n内经言「脾土居中，运化万物」。你寻求安稳与包容。推荐带有广藿香、岩兰草、香草或顿加豆的香氛。这些带有微甜与大地土壤气息的味道，如同大地深处的拥抱，给予你极大的安全感与沉静力量。",
+                avatarSvg: createPolyAvatar('#ffca28', '#ffb300', '#ffe082', '#ff8f00', '<polygon points="45,55 55,55 55,65 45,65" fill="#fff8e1"/>', 'rgba(251, 188, 5, 0.4)', '土')
+            },
+            "金": { 
+                compliment: "你拥有着秋水般清冷通透的独特气质，克制、理智且品味极佳，身上总带着一种不可轻易亵玩的高级感。清醒独立，自带锋芒。",
+                desc: "如秋晨露水般清澈，赋予心灵明澈边界。", 
+                eng: "METAL Pure Order", 
+                suggestion: "【空灵醛香调 / 清冷白花调】\n内经言「肺金主气，其性清肃」。推荐带有鸢尾花、白松香、醛香或薄荷的香氛。清冷、干燥且富有洁净感的香气，能呼应你内心的秩序，如同秋晨露水，赋予心灵明澈边界。",
+                avatarSvg: createPolyAvatar('#e0e0e0', '#bdbdbd', '#f5f5f5', '#757575', '<circle cx="50" cy="58" r="5" fill="#ffffff"/>', 'rgba(241, 243, 244, 0.4)', '金')
+            },
+            "水": { 
+                compliment: "你是渊博而深邃的暗流，有着极高的悟性与令人着迷的神秘感，能洞悉世俗却绝不沾染世俗的喧嚣。你的灵魂深不可测，又极具魅力。",
+                desc: "潜入蓝色秘境，探寻生命本源的宁静。", 
+                eng: "AQUE Blue Mystic", 
+                suggestion: "【深邃水生调 / 幽暗树脂调】\n内经言「肾水藏精，润泽周身」。推荐带有海盐、没药、龙涎香或橡木苔的香氛。这种如同深邃水生调，潜入蓝色秘境的香气，能稳固你的根基，驱散心底的寒意与畏惧。",
+                avatarSvg: createPolyAvatar('#29b6f6', '#039be5', '#81d4fa', '#0277bd', '<path d="M50,50 Q45,60 50,65 Q55,60 50,50" fill="#e1f5fe"/>', 'rgba(56, 189, 248, 0.4)', '水')
+            }
+        };
+
+        let currentIdx = 0;
+        let scores = { "木": 0, "火": 0, "土": 0, "金": 0, "水": 0 };
+
+        function startQuiz() {
+            document.getElementById('start-section').classList.add('hidden');
+            document.getElementById('quiz-section').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('question-text').innerHTML = `<span class="text-gray-500 font-normal mr-2 text-xl">${currentIdx + 1}.</span>${q.q}`;
+            const list = document.getElementById('options-list');
+            list.innerHTML = '';
+            
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "mystic-btn w-full text-left p-4 rounded-xl text-gray-300 text-sm tracking-wide leading-relaxed";
+                btn.innerText = opt.text;
+                btn.onclick = () => {
+                    btn.style.background = 'rgba(255,255,255,0.1)';
+                    setTimeout(() => next(opt.el), 200);
+                };
+                list.appendChild(btn);
+            });
+            document.getElementById('progress').style.width = (((currentIdx) / questions.length) * 100) + '%';
+        }
+
+        function next(element) {
+            scores[element]++;
+            currentIdx++;
+            if (currentIdx < questions.length) {
+                renderQuestion();
+            } else {
+                document.getElementById('progress').style.width = '100%';
+                setTimeout(showResult, 600);
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
+            
+            const winner = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+            
+            const resultAvatar = document.getElementById('result-avatar');
+            resultAvatar.className = 'mystic-avatar relative z-10 fade-in';
+            resultAvatar.innerHTML = scentData[winner].avatarSvg;
+
+            document.getElementById('eng-name').innerText = scentData[winner].eng;
+            document.getElementById('eng-name').className = `text-xl font-thin tracking-[0.3em] block uppercase glow-${winner}`;
+            
+            // 写入夸奖语录和简介
+            document.getElementById('poster-compliment').innerText = scentData[winner].compliment;
+            document.getElementById('poster-desc').innerText = scentData[winner].desc;
+            document.getElementById('scent-suggestion').innerHTML = scentData[winner].suggestion.replace(/\n/g, '<br><br>');
+
+            activatePosterDecorations(winner);
+        }
+
+        function activatePosterDecorations(element) {
+            const container = document.getElementById('floating-decorations');
+            container.innerHTML = ''; 
+            
+            const colors = {"木":"rgb(52, 168, 83)", "火":"rgb(234, 67, 53)", "土":"rgb(251, 188, 5)", "金":"rgb(241, 243, 244)", "水":"rgb(56, 189, 248)"};
+            const winnerColor = colors[element];
+
+            const decorationSvgs = {
+                "木": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjMzRhODUzIiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjMjU3ZTNmIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw4MCAyNSBMODAgNzUgTDUwIDkwIEwyMCA3NSBMMjAgMjUgeiIvPjxwYXRoIGQ9Ik01MCAzMCBMODAgNDUgTDUwID60IEwyMCA0NSB6IiBmaWxsPSIjMzRhODUzIi8+PC9nPjwvc3ZnPg==`, 
+                "火": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZWE0MzM1IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjYjA2NTMwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw2MCAzMCBMODAgNDAgTDcwIDU1IEw5MCA3MCBMODAgODAgTDYwIDc1IEw5MCA5MCBMNDAgNzUgTDIwIDgwIEwxMCA3MCBMMzAgNTUgTDIwIDQwIEw0MCAzMCB6Ii8+PHBhdGggZD0iTTUwIDQwIEw2MCA1MCBMNTAgNjAgTDQwIDUwIHoiIGZpbGw9IiNmNjgYMWUiLz48L2c+PC9zdmc+`, 
+                "土": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZmJiYzA1IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjYjBjMDEwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTMwIDIwIEw3MCAyMCBMOTAgNDAgTDkwIDgwIEw3MCA5MCBMMzAgOTAgTDEwIDgwIEwxMCA0MCB6Ii8+PHBhdGggZD0iTTMwIDQwIEw3MCA0MCBMODAgNTAgTDgwIDYwIEw3MCA3MCBMMzAgNzAgTDIwIDYwIEwyMCA5MCB6IiBmaWxsPSIjZmJiYzA1Ii8+PC9nPjwvc3ZnPg==`, 
+                "金": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZjFmM2Y0IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjNmI3MjgwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTMwIDEwIEw3MCAxMCBMODAgMjAgTDgwIDMwIEw3MCA0MCBMMzAgNDAgTDIwIDMwIEwyMCAyMCB6Ii8+PHBhdGggZD0iTTMwIDUwIEw3MCA1MCBMODAgNjAgTDgwIDcwIEw3MCA4MCBMMzAgODAgTDIwIDcwIEwyMCA2MCB6IiBmaWxsPSIjZjFmM2Y0Ii8+PC9nPjwvc3ZnPg==`, 
+                "水": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjMzhiZGY4IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjMWUzYThhIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw4MCAzMCBMODAgNzAgTDUwIDkwIEwyMCA3NSBMMjAgMzAgeiIvPjxwYXRoIGQ9Ik01MCAzMCBMNzAgNDAgTDcwIDUwIEw1MCA2MCBMMzAgNTAgTDMwIDQwIHoiIGZpbGw9IiMzOGJkZjgiLz48L2c+PC9zdmc+`
+            };
+
+            for(let i=0; i<6; i++) {
+                const decoration = document.createElement('div');
+                decoration.className = 'floating-element';
+                decoration.style.width = '32px';
+                decoration.style.height = '32px';
+                decoration.style.color = winnerColor;
+                decoration.style.backgroundImage = `url('${decorationSvgs[element]}')`;
+                decoration.style.backgroundSize = 'cover';
+                decoration.style.backgroundRepeat = 'no-repeat';
+                decoration.style.backgroundPosition = 'center';
+                decoration.style.opacity = '0.3';
+                
+                decoration.style.bottom = `${40 + i*15 + Math.random()*10}px`;
+                decoration.style.left = `${50 + (i % 2 === 0 ? 1 : -1) * (20 + Math.random()*25)}%`;
+                decoration.style.transitionDelay = `${0.3 + i*0.15}s`;
+                decoration.style.animation = `floatAnim 10s infinite alternate`;
+                
+                container.appendChild(decoration);
+            }
+        }
+    </script>
+</body>
+</html>
